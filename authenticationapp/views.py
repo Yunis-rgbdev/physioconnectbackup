@@ -2,14 +2,18 @@ from django.http import JsonResponse, HttpResponse
 from pymongo import MongoClient
 import json
 import logging
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import check_password
+
 
 logging.basicConfig(level=logging.INFO)
 
 client = MongoClient("mongodb://127.0.0.1:27017")
 db = client["physioconnect"]
 patients_collec = db["patients"]
+doctors_collec = db["doctors"]
 
-def register_user(request):
+def register_patient(request):
     
     logging.info("checking request method")
     if request.method != "POST":
@@ -41,11 +45,13 @@ def register_user(request):
             return JsonResponse({"success": False, "message": "User already exists"}, status=400)
         else: 
             logging.warning("the user already exists")
+        
+        hashed_password = make_password(password)
 
         logging.info("adding user to the database")
         user_data = {
             "id_number": id_number,
-            "password": password,
+            "password": hashed_password,
             "name": name,
             "age": age,
             "gender": gender,
@@ -59,3 +65,107 @@ def register_user(request):
     except json.JSONDecodeError:
         return JsonResponse({"success": False, "message": "Invalid JSON data"}, status=400)
 
+def login_patient(request):
+    try:
+        logging.debug("Storing sent creds")
+        recieved_creds = json.loads(request.body.encode("utf-8"))
+        _id_from_creds = recieved_creds.get("id_number")
+        _pass_from_creds = recieved_creds.get("password")
+
+        logging.debug("validating the recieved creds")
+        if not _id_from_creds or not _pass_from_creds:
+            return JsonResponse({
+                "success": False,
+                "message": "Both ID and Password are required to login!"
+            }, status = 400)
+        
+        logging.debug("validating hashed password")
+        user = patients_collec.find_one({"id": _id_from_creds})
+
+        if user:
+            _users_stored_hsah = user["password"]
+            if check_password(_pass_from_creds, _users_stored_hsah):
+                JsonResponse({"success": True, "message": "user successfully logged in"})
+            else:
+                JsonResponse({"success": False, "message": "id or password was wrong"})
+        else:
+            JsonResponse({"success": True, "message": "ID or Paswword was wrong"})
+    except json.JSONDecodeError:
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500),
+    except Exception as e:
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500)
+
+def register_doctor(request):
+    try:
+        recieved_data = json.loads(request.body.encode("utf-8"))
+        _id_ = recieved_data.get("id_number")
+        _password_ = recieved_data.get("password")
+        _name_ = recieved_data.get("name")
+        _email_ = recieved_data.get("email")
+        _phone_number_ = recieved_data("phone_number")
+
+        if not _id_ or not _password_ or not _name_ or not _phone_number_:
+            return JsonResponse({"Missing id or name or password or phone number"})
+        
+        hash_pass = make_password(_password_)
+
+        new_doctor = {
+            "national_code": _id_,
+            "password": hash_pass,
+            "name": _name_,
+            "email": _email_,
+            "phone_number": _phone_number_,
+        }
+
+        doctors_collec.insert_one(new_doctor)
+
+        return JsonResponse({'message': 'Doctor registered successfully.'})
+    except json.JSONDecodeError:
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+    
+def login_doctor(request):
+
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request method'}, status=405)
+
+    try:
+        recieved_creds = json.loads(request.body.encode("utf-8"))
+        _code_creds = recieved_creds.get("national_code")
+        _pass_creds = recieved_creds.get("password")
+
+        if not _code_creds or not _pass_creds:
+            JsonResponse({"success": False, "message": "Missing code or password"})
+
+        doctor = doctors_collec.find_one({"national_code": _code_creds})
+        if doctor:
+            _doctors_stored_hsah = doctor["password"]
+            if check_password(_pass_creds, _doctors_stored_hsah):
+                JsonResponse({"success": True, "message": "doctor successfully logged in"})
+            else:
+                JsonResponse({"success": False, "message": "id or password was wrong"})
+        else:
+            JsonResponse({"success": True, "message": "ID or Paswword was wrong"})
+    except json.JSONDecodeError:
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500),
+    except Exception as e:
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500)
+
+
+
+
+
+            
