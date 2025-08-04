@@ -15,13 +15,11 @@ def register_user(request):
     if request.method != "POST":
         logging.warning("not a POST method")
         return JsonResponse({"success": False, "message": "Only POST requests are allowed"}, status=405),
-    else
-        logging.info("method accepted")
-        return JsonResponse({"success": True, "message": "request method accepted"}, status=200)
-    
-    logging.info("Parsing retrieved data to JSON")
+    else:
+        logging.info("method allowed")
+
+    logging.debug("Parsing retrieved data to JSON")
     try:
-        # Parse JSON data from front
         data = json.loads(request.body.decode("utf-8"))
         id_number = data.get("id_number")
         password = data.get("password")
@@ -31,21 +29,20 @@ def register_user(request):
         gender = data.get("gender")
         extra_info = data.get("extra_info")
 
-        # Validate required fields
         logging.debug("validating retrieved data")
         if not id_number or not password:
-            logger.info("retrieved data is not valid")
+            logging.info("retrieved data is not valid")
             return JsonResponse({"success": False, "message": "ID and Password are required"}, status=400)
         else:
-            logger.info("retrieved data is valid")
-            return JsonResponse({"success": False, "message": "data validation successful"}, status=400)
+            logging.info("retrieved data is valid")
 
-        # Check if user already exists
-        logging.info("")
-        if patients_collection.find_one({"id_number": id_number}):
+        logging.debug("checking if the user already exists")
+        if patients_collec.find_one({"id_number": id_number}):
             return JsonResponse({"success": False, "message": "User already exists"}, status=400)
+        else: 
+            logging.warning("the user already exists")
 
-        # Save user
+        logging.info("adding user to the database")
         user_data = {
             "id_number": id_number,
             "password": password,
@@ -56,12 +53,9 @@ def register_user(request):
             "extra_info": extra_info,
             "isActive": False,
         }
-
-        # Save user data in mongoDB
-        patients_collection.insert_one(user_data)
+        patients_collec.insert_one(user_data)
 
         return JsonResponse({"success": True, "message": "User registered successfully"}, status=201)
-
     except json.JSONDecodeError:
         return JsonResponse({"success": False, "message": "Invalid JSON data"}, status=400)
 
