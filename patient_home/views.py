@@ -1,6 +1,8 @@
 from django.shortcuts import render
 from .mongo_client import PatientCollection
 import json
+from rest_framework.views import APIView
+from rest_framework import status
 from django.http import JsonResponse
 import logging
 
@@ -39,7 +41,7 @@ class UpdatePatientStatus(APIView):
             return JsonResponse({"success": False, "message": "failed to update patient status"})
         
 
-        
+
         
 
 
