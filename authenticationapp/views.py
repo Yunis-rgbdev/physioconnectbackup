@@ -2,16 +2,18 @@ from django.http import JsonResponse, HttpResponse
 from pymongo import MongoClients
 import json
 import logging
+from .mongodb_controller import PatientCollection
+from .mongodb_controller import DoctorCollection
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.hashers import check_password
 
 logging.basicConfig(level=logging.INFO)
 
 
-client = MongoClient("mongodb://127.0.0.1:27017")
-db = client["physioconnect"]
-patients_collec = db["patients"]
-doctors_collec = db["doctors"]
+# client = MongoClient("mongodb://127.0.0.1:27017")
+# db = client["physioconnect"]
+# patients_collec = db["patients"]
+# doctors_collec = db["doctors"]
 
 def register_patient(request):
     
@@ -41,7 +43,7 @@ def register_patient(request):
             logging.info("retrieved data is valid")
 
         logging.debug("checking if the user already exists")
-        if patients_collec.find_one({"national_code": national_code}):
+        if PatientCollection.get_patient_by_code(national_code):
             return JsonResponse({"success": False, "message": "User already exists"}, status=400)
         else: 
             logging.warning("the user already exists")
@@ -59,7 +61,7 @@ def register_patient(request):
             "extra_info": extra_info,
             "isActive": False,
         }
-        patients_collec.insert_one(user_data)
+        PatientCollection.add_patient(user_data)
 
         return JsonResponse({"success": True, "message": "User registered successfully"}, status=201)
     except json.JSONDecodeError:
@@ -80,10 +82,10 @@ def login_patient(request):
             }, status = 400)
         
         logging.debug("validating hashed password")
-        user = patients_collec.find_one({"id": _id_from_creds})
+        patient = PatientCollection.get_patient_by_code(_id_from_creds)
 
-        if user:
-            _users_stored_hsah = user["password"]
+        if patient:
+            _users_stored_hsah = patient["password"]
             if check_password(_pass_from_creds, _users_stored_hsah):
                 JsonResponse({"success": True, "message": "user successfully logged in"})
             else:
@@ -123,7 +125,7 @@ def register_doctor(request):
             "phone_number": _phone_number_,
         }
 
-        doctors_collec.insert_one(new_doctor)
+        DoctorCollection.add_doctor(new_doctor)
 
         return JsonResponse({'message': 'Doctor registered successfully.'})
     except json.JSONDecodeError:
@@ -144,7 +146,7 @@ def login_doctor(request):
         if not _code_creds or not _pass_creds:
             JsonResponse({"success": False, "message": "Missing code or password"})
 
-        doctor = doctors_collec.find_one({"national_code": _code_creds})
+        doctor = DoctorCollection.get_doctor_by_code(_code_creds)
         if doctor:
             _doctors_stored_hsah = doctor["password"]
             if check_password(_pass_creds, _doctors_stored_hsah):

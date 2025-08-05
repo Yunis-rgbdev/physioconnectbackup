@@ -25,16 +25,32 @@ class MongoDBController:
 
         return cls._instance
     
+class PatientCollection:
+    def __init__(self):
+        connection = MongoDBController()
+        self.collection = connection.db['Patients']
+        
+    def get_all_patients(self):
+        patients_result = list(self.collection.find({}, {'_id': 0,}))
+        return patients_result
+    
+    def get_patient_by_code(self, code):
+        patient_result = self.collection.find_one({'national_code': code}, {'_id': 0,})
+        return patient_result
+    
+    def add_patient(self, patient_data):
+        add_result = self.collection.insert_one(patient_data)
+        return add_result
+
 class DoctorCollection:
     def __init__(self):
         connection = MongoDBController()
-        self.collection = connection.db['Doctors']
-        
-    def get_all_doctors(self):
-        doctors_result = list(self.collection.find({}, {'_id': 0,}))
-        return doctors_result
-    
-    def get_doctor_by_id(self, code):
-        doctor_result = self.collection.find_one({'national_code': code}, {'_id': 0,})
+        self.connection = connection.db['Doctors']
+
+    def get_doctor_by_code(self, code):
+        doctor_result = self.connection.find_one({"national_code": code, "_id": 0,})
         return doctor_result
     
+    def add_doctor(self, doctor_data):
+        add_result = self.connection.insert_one(doctor_data)
+        return add_result
