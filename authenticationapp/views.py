@@ -1,12 +1,12 @@
 from django.http import JsonResponse, HttpResponse
-from pymongo import MongoClient
+from pymongo import MongoClients
 import json
 import logging
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.hashers import check_password
 
-
 logging.basicConfig(level=logging.INFO)
+
 
 client = MongoClient("mongodb://127.0.0.1:27017")
 db = client["physioconnect"]
@@ -25,7 +25,7 @@ def register_patient(request):
     logging.debug("Parsing retrieved data to JSON")
     try:
         data = json.loads(request.body.decode("utf-8"))
-        id_number = data.get("id_number")
+        national_code = data.get("national_code")
         password = data.get("password")
         name = data.get("name")
         age = data.get("age")
@@ -34,14 +34,14 @@ def register_patient(request):
         extra_info = data.get("extra_info")
 
         logging.debug("validating retrieved data")
-        if not id_number or not password:
+        if not national_code or not password:
             logging.info("retrieved data is not valid")
             return JsonResponse({"success": False, "message": "ID and Password are required"}, status=400)
         else:
             logging.info("retrieved data is valid")
 
         logging.debug("checking if the user already exists")
-        if patients_collec.find_one({"id_number": id_number}):
+        if patients_collec.find_one({"national_code": national_code}):
             return JsonResponse({"success": False, "message": "User already exists"}, status=400)
         else: 
             logging.warning("the user already exists")
@@ -50,7 +50,7 @@ def register_patient(request):
 
         logging.info("adding user to the database")
         user_data = {
-            "id_number": id_number,
+            "national_code": national_code,
             "password": hashed_password,
             "name": name,
             "age": age,
