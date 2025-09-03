@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from .mongo_client import PatientCollection
+from ..mongo_client import PatientCollection
 import json
 from rest_framework.views import APIView
 from rest_framework import status

@@ -50,3 +50,23 @@ class PatientCollection:
         )
         return update
     
+class DoctorCollection:
+    def __init__(self):
+        connection = MongoDBConnection()
+        self.collection = connection.db['Doctor']
+
+    def get_all_doctors(self):
+        doctor_results = list(self.collection.find({}, {'_id': 0,}))
+        return doctor_results
+    
+    def get_doctor_by_id(self, code):
+        doctor_results = self.collection.find_one({'national_code': code}, {'id': 0,})
+        return doctor_results
+    
+    def update_one_doctor(self, code, new_status):
+        update = self.collection.find_one_and_update(
+            {'national_code': code},
+            {"$set": {"status": new_status, "updated_at": datetime.now(timezone.utc)}}
+        )
+        return update
+    

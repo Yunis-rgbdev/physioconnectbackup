@@ -36,12 +36,20 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    # django
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # thirdparty
+    "rest_framework",
+    "rest_framework_simplejwt",
+    "django.contrib.postgres",
+    # my apps
+    "apps.authenticationapp",
+    "apps.patients",
 ]
 
 MIDDLEWARE = [
@@ -71,6 +79,15 @@ TEMPLATES = [
     },
 ]
 
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticated",
+    ),
+}
+
 WSGI_APPLICATION = 'physioconnect.wsgi.application'
 
 
@@ -78,9 +95,13 @@ WSGI_APPLICATION = 'physioconnect.wsgi.application'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
-    'mongodb': {
-        'mongo_uri': os.getenv('MONGO_URI'),
-        'mongo_db_name': os.getenv('MONGO_DB_NAME'),
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'telehealthdb',
+        'USER': 'appuser',
+        'PASSWORD': os.getenv("PASSWORD"),
+        'HOST': '127.0.0.1',
+        'PORT': '5432',
     }
 }
 
