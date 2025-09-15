@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-wcyoo((5do=g41@rii982g2q5w(3-dvi(b2&gv+o$wbc#vg1g1'
+SECRET_KEY = str(os.getenv('SECRET_KEY'))
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -48,8 +48,10 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "django.contrib.postgres",
     # my apps
-    "apps.authenticationapp",
-    "apps.patients",
+    "authenticationapp",
+    "patients",
+    "doctor_dashboard",
+    "patient_home"
 ]
 
 MIDDLEWARE = [
@@ -80,9 +82,9 @@ TEMPLATES = [
 ]
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    # "DEFAULT_AUTHENTICATION_CLASSES": (
+    #     "rest_framework_simplejwt.authentication.JWTAuthentication",
+    # ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
@@ -97,10 +99,10 @@ WSGI_APPLICATION = 'physioconnect.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'telehealthdb',
-        'USER': 'appuser',
-        'PASSWORD': os.getenv("PASSWORD"),
-        'HOST': '127.0.0.1',
+        'NAME': 'physiodb',
+        'USER': 'postgres',
+        'PASSWORD': str(os.getenv("DB_PASSWORD")),
+        'HOST': 'localhost',
         'PORT': '5432',
     }
 }
@@ -146,3 +148,6 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Authetication
+AUTH_USER_MODEL = "authenticationapp.CustomUser"
